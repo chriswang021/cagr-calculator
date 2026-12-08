@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<!--
+  CAGR 复合增长率计算器（离线单文件版）
+  Copyright (c) 2026 chriswang021
+  作者主页 / 仓库列表：https://github.com/chriswang021?tab=repositories
+
+  本软件以 MIT 许可证（MIT License）发布：
+  允许任何人免费取得、使用、复制、修改、合并、出版、分发、再许可及销售本软件的副本，
+  包括商用用途；唯一条件是在软件或其分发的所有副本中保留上述版权声明与本许可声明。
+
+  本软件按「现状」提供，不附带任何明示或默示的担保。详见随附的 LICENSE 文件。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAGR 复合增长率计算器</title>
+<style>
+:root{
+  --color-ink:#1c1c1c;
+  --color-paper:#f9f8f6;
+  --color-graphite:#6b7280;
+  --color-mauve:#816d70;
+  --border-hair:rgba(28,28,28,0.1);
+  --border-strong:rgba(28,28,28,0.4);
+  --font-serif:Georgia,'Times New Roman','Songti SC',serif;
+  --font-sans:Inter,system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--color-paper); color:var(--color-ink);
+  font:14px/1.7 var(--font-sans);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+button,input{font:inherit;color:inherit;outline:none;border:none;background:none}
+button{cursor:pointer}
+::selection{background:rgba(129,109,112,.18)}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(28,28,28,.18)}
+
+.page{max-width:1200px;margin:0 auto;padding:64px 48px 0}
+@media (max-width:760px){ .page{padding:40px 24px 0} }
+
+/* ---- 栏目标签：12px 全大写 0.2em，前接 24px 横线 ---- */
+.sec-label{display:flex;align-items:center;gap:12px;font-family:var(--font-sans);font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--color-graphite)}
+.sec-label::before{content:'';width:24px;height:1px;background:var(--color-ink)}
+
+/* ---- 刊头 ---- */
+.masthead{padding:96px 0 0}
+.masthead h1{font-family:var(--font-serif);font-weight:400;font-size:60px;line-height:1.05;letter-spacing:-.02em;margin:24px 0 20px}
+@media (max-width:760px){ .masthead h1{font-size:40px} }
+.masthead .lede{font-size:16px;line-height:1.7;color:var(--color-graphite);max-width:34em}
+.masthead-rule{border:none;border-top:1px solid var(--color-ink);margin:64px 0 0}
+
+section{padding:96px 0 0}
+@media (max-width:760px){ section{padding:64px 0 0} }
+
+/* ---- 输入区 ---- */
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:48px;margin-top:48px}
+@media (max-width:920px){ .fields{grid-template-columns:repeat(2,1fr);gap:32px} }
+@media (max-width:520px){ .fields{grid-template-columns:1fr} }
+.field .fh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.field label{font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--color-graphite)}
+.field .fh em{font-size:10px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--color-mauve);font-style:normal;transition:opacity .3s}
+.inp{
+  width:100%;padding:10px 0 12px;
+  font-family:var(--font-serif);font-size:26px;font-weight:400;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;
+  border-bottom:1px solid var(--border-strong);border-radius:0;background:transparent;
+  transition:border-color .3s;
+}
+.inp::placeholder{color:rgba(28,28,28,.25);font-style:italic}
+.inp:focus{border-bottom-color:var(--color-ink)}
+.inp.auto{color:var(--color-mauve);border-bottom-color:rgba(129,109,112,.5)}
+
+/* ---- 主按钮：墨黑填充，hover 反色 ---- */
+.btn-calc{
+  font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;
+  padding:16px 32px;background:var(--color-ink);color:var(--color-paper);
+  border:1px solid var(--color-ink);border-radius:0;
+  transition:background .2s,color .2s;
+}
+.btn-calc:hover{background:var(--color-paper);color:var(--color-ink)}
+.btn-calc:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px}
+.calc-row{display:flex;align-items:center;gap:24px;margin-top:48px;flex-wrap:wrap}
+.calc-row .hint{font-size:14px;color:var(--color-graphite)}
+
+/* ---- 结果 ---- */
+#result{margin-top:0}
+.errbox{border-top:1px solid var(--border-hair);padding:24px 0 0;font-size:14px;color:var(--color-graphite);max-width:34em}
+.errbox.warn{border-top-color:rgba(129,109,112,.4);color:var(--color-mauve)}
+.display{margin-top:24px}
+.display .num{font-family:var(--font-serif);font-weight:400;font-size:72px;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.display .unit{font-family:var(--font-serif);font-size:28px;color:var(--color-graphite);margin-left:8px}
+.display .path{margin-top:16px;font-size:16px;color:var(--color-graphite)}
+.display .path b{color:var(--color-ink);font-weight:400;font-variant-numeric:tabular-nums}
+.formula{margin:32px 0 0 24px;padding-left:24px;border-left:2px solid var(--color-ink);font-family:var(--font-serif);font-style:italic;font-size:20px;line-height:1.3;color:var(--color-ink);font-variant-numeric:tabular-nums}
+.formula .fq{color:var(--color-mauve);font-size:1.5em;font-style:normal;line-height:0;vertical-align:-.12em;margin-right:2px}
+
+/* ---- 指标：发丝线卡片 ---- */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:48px;margin-top:64px}
+@media (max-width:920px){ .metrics{grid-template-columns:repeat(2,1fr);gap:32px} }
+.metric{border-top:1px solid var(--border-hair);padding-top:24px;transition:border-color .5s}
+.metric:hover{border-top-color:var(--border-strong)}
+.metric .k{font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--color-graphite)}
+.metric .v{font-family:var(--font-serif);font-size:28px;line-height:1.3;margin-top:8px;font-variant-numeric:tabular-nums}
+
+/* ---- 图表 ---- */
+.chart-cap{margin-top:24px;font-size:14px;color:var(--color-graphite);min-height:1.7em;font-variant-numeric:tabular-nums}
+.chart-cap b{color:var(--color-ink);font-weight:400;font-family:var(--font-serif);font-variant-numeric:tabular-nums}
+.chart-frame{margin-top:16px;border-top:1px solid var(--border-hair);border-bottom:1px solid var(--border-hair);padding:24px 0}
+#chartWrap svg{display:block;width:100%;height:auto}
+#chartWrap{cursor:crosshair}
+
+/* ---- 逐年明细：杂志行式列表 ---- */
+.rows{margin-top:24px}
+.row-line{display:grid;grid-template-columns:96px 1.2fr 1fr 1fr;gap:24px;align-items:baseline;border-top:1px solid var(--border-hair);padding:16px 0;transition:border-color .5s}
+.row-line:last-child{border-bottom:1px solid var(--border-hair)}
+.row-line:hover{border-top-color:var(--border-strong)}
+.row-line.head{padding-top:0}
+.row-line.head .c{font-size:12px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--color-graphite)}
+.row-line .c{font-variant-numeric:tabular-nums}
+.row-line .c.num{font-family:var(--font-serif);font-size:16px}
+.row-line .c.pos{color:var(--color-graphite)}
+@media (max-width:760px){ .row-line{grid-template-columns:64px 1fr 1fr;gap:12px} .row-line .c:last-child{display:none} }
+
+/* ---- 页脚：反色区块 ---- */
+footer{margin-top:128px;background:var(--color-ink);color:var(--color-paper)}
+footer .in{max-width:1200px;margin:0 auto;padding:32px 48px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+footer .in span{font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+footer .in .grow{flex:1}
+/* 下划线链接：1px 当前色线，hover 从左展开（500ms） */
+footer a{color:var(--color-paper);text-decoration:none;position:relative}
+footer a::after{content:'';position:absolute;left:0;bottom:-3px;width:100%;height:1px;background:var(--color-paper);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(0.16,1,0.3,1)}
+footer a:hover::after{transform:scaleX(1)}
+footer a:focus-visible{outline:2px solid var(--color-paper);outline-offset:2px}
+
+/* ---- toast：墨黑条 ---- */
+#toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(16px);background:var(--color-ink);color:var(--color-paper);padding:12px 24px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:99}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
+  html{scroll-behavior:auto}
+}
+
+/* ---- 移动端适配 ---- */
+@media (max-width:760px){
+  .masthead{padding:48px 0 0}
+  .masthead-rule{margin:40px 0 0}
+  .chart-frame{padding:16px 0}
+  .metrics{gap:24px}
+}
+@media (max-width:520px){
+  .calc-row{gap:16px}
+  .btn-calc{width:100%;text-align:center}
+  .calc-row .hint{font-size:13px}
+  .display .num{font-size:48px}
+  .display .unit{font-size:20px}
+  .display .path{font-size:14px}
+  .formula{font-size:15px;margin-left:8px;padding-left:16px}
+  .metric .v{font-size:22px}
+  .metric{padding-top:16px}
+  .row-line .c.num{font-size:14px}
+  .row-line{gap:12px;padding:14px 0}
+  footer .in{padding:24px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 刊头 -->
+  <header class="masthead">
+    <div class="sec-label">Compound Growth · 复合增长</div>
+    <h1>CAGR 复合增长率计算器</h1>
+    <p class="lede">填任意三项，剩下那一项会自动算出；也可以点「计算」按钮，或按回车。所有计算都在本机完成。</p>
+    <hr class="masthead-rule">
+  </header>
+
+  <!-- 计算器 -->
+  <section id="calc">
+    <div class="sec-label">输入 · Input</div>
+    <div class="fields">
+      <div class="field"><div class="fh"><label>初值 PV</label><em id="em_pv" style="opacity:0">自动</em></div>
+        <input class="inp" id="c_pv" data-k="pv" placeholder="如 210" inputmode="decimal" autocomplete="off"></div>
+      <div class="field"><div class="fh"><label>终值 FV</label><em id="em_fv" style="opacity:0">自动</em></div>
+        <input class="inp" id="c_fv" data-k="fv" placeholder="如 480" inputmode="decimal" autocomplete="off"></div>
+      <div class="field"><div class="fh"><label>年数 N</label><em id="em_n" style="opacity:0">自动</em></div>
+        <input class="inp" id="c_n" data-k="n" placeholder="如 5" inputmode="decimal" autocomplete="off"></div>
+      <div class="field"><div class="fh"><label>CAGR %</label><em id="em_g" style="opacity:0">自动</em></div>
+        <input class="inp" id="c_g" data-k="g" placeholder="如 18" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="calc-row">
+      <button class="btn-calc" id="calcBtn">计算</button>
+      <span class="hint">回车等同计算 · 删空的格子不会被自动覆盖，由你自己填</span>
+    </div>
+  </section>
+
+  <!-- 结果 -->
+  <section id="result">
+    <div class="sec-label">结果 · Result</div>
+    <div id="cagrOut"></div>
+  </section>
+
+  <!-- 图表 -->
+  <section id="chartSec">
+    <div class="sec-label">价值变化 · Chart</div>
+    <div id="chartCap" class="chart-cap">悬停或触摸图表，查看任一年份的数值</div>
+    <div class="chart-frame"><div id="chartWrap"></div></div>
+  </section>
+
+  <!-- 逐年明细 -->
+  <section id="tblSec">
+    <div class="sec-label">逐年明细 · Years</div>
+    <div id="tblBody" class="rows"></div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="in">
+    <span>CAGR Calculator</span>
+    <span class="grow"></span>
+    <span>© 2026 <a href="https://github.com/chriswang021?tab=repositories" target="_blank" rel="noopener">chriswang021</a> · MIT License</span>
+    <span>纯本地计算 · 数据不出浏览器</span>
+  </div>
+</footer>
+<div id="toast"></div>
+
+<script>
+/* ===== 状态 ===== */
+let cagrVals={pv:'',fv:'',n:'',g:''};   /* 全空起步 */
+let cagrAuto='g';                        /* 「自动」徽标当前所在的格子 */
+let cagrOwned={};                        /* 用户亲手填过的格子：机器不回写 */
+let cagrHeld={};                         /* 用户刚清空、打算自己改的格子：暂不回填 */
+const CAGR_LBL={pv:'初值 PV', fv:'终值 FV', n:'年数 N', g:'CAGR'};
+const CAGR_KEYS=['pv','fv','n','g'];
+const CAGR_ORDER=['g','n','fv','pv'];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast');
+  t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove('on'); },2600);
+}
+
+/* 数字格式化：不带货币单位；大数加千分位 */
+function fmtNum(v){
+  if(!isFinite(v)) return '—';
+  if(Math.abs(v)>=1000) return Math.round(v).toLocaleString('en-US');
+  const s=v.toFixed(2);
+  return s.replace(/\.?0+$/,'')||'0';
+}
+function fmt2(v){ return isFinite(v)? v.toFixed(2) : '—'; }
+
+/* 徽标移动：用户改了「自动」格后，按环顺序挪到下一个空格子 */
+function cagrNextAuto(from){
+  const idx=CAGR_ORDER.indexOf(from);
+  for(let i=1;i<=CAGR_ORDER.length;i++){
+    const cand=CAGR_ORDER[(idx+i)%CAGR_ORDER.length];
+    if(!isFinite(cagrNum(cand))) return cand;
+  }
+  return null;
+}
+
+function cagrNum(k){ const v=cagrVals[k]; if(v===''||v==null) return NaN; const n=parseFloat(v); return isFinite(n)? n : NaN; }
+
+/* 填任意三项，解剩下那一项（target = 要求解的字段） */
+function cagrCalc(target){
+  const d=target;
+  const r={err:'',warn:'',big:null,unit:'',rows:[],vals:[],d:d,label:CAGR_LBL[d]};
+  const miss=['pv','fv','n','g'].filter(k=>k!==d && !isFinite(cagrNum(k)));
+  if(miss.length){ r.err='还差 '+miss.map(k=>CAGR_LBL[k]).join('、')+'，才能算出 '+CAGR_LBL[d]; return r; }
+
+  let pv=cagrNum('pv'), fv=cagrNum('fv'), n=cagrNum('n'), g=cagrNum('g')/100;
+  let rate=null;
+
+  if(d==='g'){
+    if(pv===0){ r.err='初值为 0 时增长率无定义（分母为 0）'; return r; }
+    if(n<1){ r.err='年数必须 ≥ 1（不足一年请另用月度口径）'; return r; }
+    if(pv*fv<0){
+      r.warn='初值与终值一正一负（跨零），几何平均增长率无定义，这里只展示绝对变化';
+      r.rows=[['总增长',((fv/pv-1)*100).toFixed(2)+'%'],['绝对变化',fmtNum(fv-pv)],['比值',(fv/pv).toFixed(2)+'×'],['年数',n.toFixed(2)]];
+      return r;
+    }
+    if(pv<0&&fv<0) r.warn='初值与终值同为负：比值为正，CAGR 可算，但应结合绝对规模解读';
+    rate=Math.pow(fv/pv,1/n)-1;
+    r.big=rate*100; r.unit='%';
+  } else if(d==='fv'){
+    if(n<1){ r.err='年数必须 ≥ 1'; return r; }
+    if(g<=-1){ r.err='CAGR 必须大于 -100%'; return r; }
+    rate=g; r.big=pv*Math.pow(1+g,n); fv=r.big;
+  } else if(d==='n'){
+    if(pv<=0||fv<=0){ r.err='反算年数要求初值与终值都大于 0'; return r; }
+    if(g<=-1){ r.err='CAGR 必须大于 -100%'; return r; }
+    if((fv>pv&&g<=0)||(fv<pv&&g>=0)){ r.err='终值方向与 CAGR 方向矛盾，算不出年数'; return r; }
+    if(fv===pv){ rate=0; n=0; r.big=0; r.unit='年'; }
+    else { rate=g; n=Math.log(fv/pv)/Math.log(1+g); r.big=n; r.unit='年'; }
+  } else {
+    if(n<1){ r.err='年数必须 ≥ 1'; return r; }
+    if(g<=-1){ r.err='CAGR 必须大于 -100%'; return r; }
+    rate=g; r.big=fv/Math.pow(1+g,n); pv=r.big;
+  }
+
+  const growth = pv!==0 ? ((fv/pv-1)*100).toFixed(2)+'%' : '—';
+  const mult   = pv!==0 ? (fv/pv).toFixed(2)+'×' : '—';
+  const inc    = n>0 ? fmtNum((fv-pv)/n) : '—';
+  const dbl    = rate>0 ? fmtNum(Math.log(2)/Math.log(1+rate),1)+' 年' : '—';
+  r.rows=[['总回报',growth],['增长倍数',mult],['年均增量',inc],['翻倍时间',dbl]];
+  const nInt=Math.min(Math.max(Math.round(n)||0,1),20);
+  for(let i=0;i<=nInt;i++) r.vals.push(pv*Math.pow(1+rate,i));
+  r.pv=pv; r.fv=fv; r.n=n; r.rate=rate;
+  return r;
+}
+
+/* 代入公式：按求解目标给出对应算式（引文块） */
+function formulaLine(r){
+  const q='<span class="fq">「</span>';
+  let s='';
+  if(r.d==='g') s='CAGR = ('+fmtNum(r.fv)+' ÷ '+fmtNum(r.pv)+')^(1 ÷ '+fmt2(r.n)+') − 1 = '+fmt2(r.big)+'%';
+  else if(r.d==='fv') s='FV = '+fmtNum(r.pv)+' × (1 + '+fmt2(r.rate*100)+'%)^'+fmt2(r.n)+' = '+fmtNum(r.big);
+  else if(r.d==='n') s='N = log('+fmtNum(r.fv)+' ÷ '+fmtNum(r.pv)+') ÷ log(1 + '+fmt2(r.rate*100)+'%) = '+fmt2(r.big)+' 年';
+  else s='PV = '+fmtNum(r.fv)+' ÷ (1 + '+fmt2(r.rate*100)+'%)^'+fmt2(r.n)+' = '+fmtNum(r.big);
+  return '<div class="formula">'+q+esc(s)+'」</div>';
+}
+
+/* ---- 增长图：1px 墨线 + 年份点 + 悬停读值 ---- */
+/* 布局按屏宽切换：窄屏用紧凑 viewBox 并放大相对字号，否则 11px 文字会缩到看不清 */
+function chartLayout(){
+  return window.innerWidth<640?
+    {W:460,H:330,PL:60,PR:16,PT:24,PB:42, fy:14, fx:12, fv:15, mobile:true} :
+    {W:920,H:380,PL:76,PR:24,PT:28,PB:44, fy:11, fx:11, fv:13, mobile:false};
+}
+let curChart=null;        /* 当前图表的布局与数据，供悬停读值使用 */
+let lastChartResult=null; /* 最近一次可画图的结果，窗口尺寸变化时重画 */
+function chScale(vals){
+  const mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals);
+  const pad=(mx-mn)*0.08 || Math.abs(mx)*0.02 || 1;
+  return {lo:mn-pad, hi:mx+pad};
+}
+function buildChart(r){
+  const vals=r.vals;
+  if(!vals || vals.length<2) return '';
+  const L=chartLayout();
+  const W=L.W,H=L.H,PL=L.PL,PR=L.PR,PT=L.PT,PB=L.PB;
+  const iw=W-PL-PR, ih=H-PT-PB;
+  const sc=chScale(vals);
+  const span=sc.hi-sc.lo||1;
+  const N=vals.length-1;
+  /* 横轴支持连续时间 t（单位：年），这样能画出按月采样的真实指数曲线 */
+  const X=t=>PL+(N===0?0:t/N)*iw;
+  const Y=v=>PT+(1-(v-sc.lo)/span)*ih;
+
+  const gridN=L.mobile?3:4;
+  let grid='';
+  for(let t=0;t<=gridN;t++){
+    const gy=PT+t*ih/gridN;
+    const gv=sc.hi-t*span/gridN;
+    grid+='<line x1="'+PL+'" y1="'+gy.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+gy.toFixed(1)+'" stroke="rgba(28,28,28,0.07)" stroke-width="1"/>'
+        +'<text x="'+(PL-10)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end" font-size="'+L.fy+'" fill="#6b7280" font-family="Georgia,serif">'+fmtNum(gv)+'</text>';
+  }
+
+  /* 平滑路径：按月采样（每年 12 个点），呈现真实的指数曲线（凸形）。
+     直接连年度点会是折线，视觉上近似直线，掩盖了「增量逐年变大」的本质 */
+  const PER=12;
+  const vAt=t=>r.pv*Math.pow(1+r.rate,t);
+  let smooth='';
+  const total=N*PER;
+  for(let j=0;j<=total;j++){
+    const t=j/PER;
+    const x=X(t), y=Y(vAt(t));
+    smooth+=(j? 'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';
+  }
+  const area=smooth+' L'+X(N).toFixed(1)+' '+(H-PB)+' L'+X(0).toFixed(1)+' '+(H-PB)+' Z';
+
+  /* 年份标签：桌面 ≤12 全标，否则抽样；移动端横向更挤，抽样更早 */
+  const step=L.mobile? (N<=6?1:Math.ceil(N/5)) : (N<=12?1:Math.ceil(N/8));
+  let xlab='';
+  for(let i=0;i<=N;i+=step){
+    xlab+='<text x="'+X(i).toFixed(1)+'" y="'+(H-PB+22)+'" text-anchor="middle" font-size="'+L.fx+'" fill="#6b7280" letter-spacing="1">第'+i+'年</text>';
+  }
+  if(N%step!==0 && N>0){
+    xlab+='<text x="'+X(N).toFixed(1)+'" y="'+(H-PB+22)+'" text-anchor="middle" font-size="'+L.fx+'" fill="#6b7280" letter-spacing="1">第'+N+'年</text>';
+  }
+
+  /* 年份圆点：标在整数年上 */
+  const pts=vals.map((v,i)=>[X(i),Y(v)]);
+  let dots='';
+  pts.forEach((p,i)=>{
+    const last=(i===N);
+    dots+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(last?4:3)+'" fill="'+(last?'#816d70':'#1c1c1c')+'"/>';
+  });
+
+  /* 数值标注（窄屏只标末值，避免横向挤压） */
+  const vlab=(p,v,anchor)=>{
+    return '<text x="'+p[0].toFixed(1)+'" y="'+(p[1]-14).toFixed(1)+'" text-anchor="'+anchor+'" font-size="'+L.fv+'" fill="#1c1c1c" font-family="Georgia,serif">'+fmtNum(v)+'</text>';
+  };
+  const startAnchor = pts[0][0]<PL+90 ? 'start' : 'middle';
+  const endAnchor   = pts[N][0]>W-PR-90 ? 'end' : 'middle';
+
+  curChart={L:L, sc:sc, span:span, N:N, vals:vals};
+
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" aria-label="等速增长路径图">'
+    +'<path d="'+area+'" fill="rgba(28,28,28,0.05)"/>'
+    +grid
+    +'<path d="'+smooth+'" fill="none" stroke="#1c1c1c" stroke-width="1.4"/>'
+    +dots
+    +(L.mobile? '' : vlab(pts[0],vals[0],startAnchor))
+    +vlab(pts[N],vals[N],endAnchor)
+    +'<line id="chv" x1="0" y1="'+PT+'" x2="0" y2="'+(H-PB)+'" stroke="rgba(28,28,28,0.35)" stroke-width="1" visibility="hidden"/>'
+    +'<circle id="chd" r="5" fill="none" stroke="#816d70" stroke-width="1.4" visibility="hidden"/>'
+    +'<rect id="chhit" x="'+PL+'" y="'+PT+'" width="'+iw+'" height="'+ih+'" fill="transparent"/>'
+    +xlab
+    +'<line x1="'+PL+'" y1="'+(H-PB)+'" x2="'+(W-PR)+'" y2="'+(H-PB)+'" stroke="rgba(28,28,28,0.4)" stroke-width="1"/>'
+    +'</svg>';
+}
+
+function bindChart(r){
+  const wrap=$('chartWrap');
+  const svg=wrap.querySelector('svg');
+  if(!svg || !curChart) return;
+  const hit=svg.querySelector('#chhit'), vline=svg.querySelector('#chv'), dot=svg.querySelector('#chd');
+  const cap=$('chartCap');
+  const L=curChart.L, sc=curChart.sc, span=curChart.span, N=curChart.N, vals=curChart.vals;
+  const iw=L.W-L.PL-L.PR;
+  function show(clientX){
+    const rect=svg.getBoundingClientRect();
+    const x=(clientX-rect.left)/rect.width*L.W;
+    let i=Math.round((x-L.PL)/iw*N);
+    i=Math.max(0,Math.min(N,i));
+    const px=L.PL+i/N*iw;
+    const cy=L.PT+(1-(vals[i]-sc.lo)/span)*(L.H-L.PT-L.PB);
+    vline.setAttribute('x1',px); vline.setAttribute('x2',px);
+    vline.setAttribute('visibility','visible');
+    dot.setAttribute('cx',px); dot.setAttribute('cy',cy.toFixed(1));
+    dot.setAttribute('visibility','visible');
+    const yoy = i===0? '—' : '+'+((vals[i]/vals[i-1]-1)*100).toFixed(1)+'%';
+    const cum = i===0? '—' : '+'+((vals[i]/vals[0]-1)*100).toFixed(1)+'%';
+    cap.innerHTML='第 '+i+' 年 · 数值 <b>'+fmtNum(vals[i])+'</b> · 当年 <b>'+(i===0?'—':yoy)+'</b> · 累计 <b>'+cum+'</b>';
+  }
+  function hide(){
+    vline.setAttribute('visibility','hidden');
+    dot.setAttribute('visibility','hidden');
+    cap.textContent='悬停或触摸图表，查看任一年份的数值';
+  }
+  hit.addEventListener('mousemove',e=>show(e.clientX));
+  hit.addEventListener('mouseleave',hide);
+  hit.addEventListener('touchmove',function(e){ if(e.touches[0]) show(e.touches[0].clientX); e.preventDefault(); },{passive:false});
+  hit.addEventListener('touchend',hide);
+}
+
+/* 窗口尺寸变化（旋转手机 / 拖动窗口）时按新布局重画图表 */
+let rsTimer=null;
+window.addEventListener('resize',function(){
+  clearTimeout(rsTimer);
+  rsTimer=setTimeout(function(){
+    if(!lastChartResult) return;
+    $('chartWrap').innerHTML=buildChart(lastChartResult);
+    bindChart(lastChartResult);
+  },200);
+});
+
+/* ---- 主渲染 ---- */
+function cagrPaint(){
+  const out=$('cagrOut');
+  if(!out) return;
+
+  /* 确定要求解的目标格：恰好空一格就解那一格；四个都填了就沿用当前「自动」格 */
+  const empties=CAGR_KEYS.filter(function(k){ return !isFinite(cagrNum(k)); });
+  let target=null;
+  if(empties.length===1){ target=empties[0]; cagrAuto=target; }
+  else if(empties.length===0){
+    if(!cagrAuto) cagrAuto='g';
+    target=isFinite(cagrNum(cagrAuto))? cagrAuto : 'g';
+  } else if(!cagrAuto || isFinite(cagrNum(cagrAuto))){
+    cagrAuto = cagrNextAuto(cagrAuto||'g') || empties[0];
+  }
+
+  let r=null;
+  if(empties.length>=2){
+    r={err:'还差 '+empties.map(function(k){ return CAGR_LBL[k]; }).join('、')+' —— 填任意三个数，剩下的那个会自动算出来'};
+  } else if(target){
+    r=cagrCalc(target);
+  }
+
+  /* 结果写回「自动」格：未被用户占用/锁定，且该格没有焦点 */
+  if(target && r && !r.err && r.big!==null && isFinite(r.big) && cagrAuto===target && !cagrOwned[target] && !cagrHeld[target]){
+    const df=$('c_'+target);
+    if(df && document.activeElement!==df){
+      df.value = r.big.toFixed(2);
+      cagrVals[target] = df.value;
+      delete cagrOwned[target];
+      r = cagrCalc(target);
+    }
+  }
+
+  /* 同步「自动」徽标：被用户占用或锁定的格子不显示 */
+  CAGR_KEYS.forEach(function(k){
+    const em=$('em_'+k), inp=$('c_'+k);
+    if(!em||!inp) return;
+    const on=(cagrAuto===k && !cagrOwned[k] && !cagrHeld[k]);
+    em.style.opacity = on? 1 : 0;
+    inp.classList.toggle('auto', on);
+  });
+
+  /* 结果区 */
+  let oh='';
+  if(r && r.err) oh+='<div class="errbox">'+esc(r.err)+'</div>';
+  if(r && r.warn) oh+='<div class="errbox warn">⚠ '+esc(r.warn)+'</div>';
+  if(r && !r.err && r.big!==null && isFinite(r.big)){
+    const unit = r.unit==='%'? '%' : ' 年';
+    oh+='<div class="display">'
+      +'<div><span class="num">'+fmt2(r.big)+'</span><span class="unit">'+unit+'</span></div>'
+      +'<div class="path">当前参数下：<b>'+fmtNum(r.pv)+'</b> → <b>'+fmtNum(r.fv)+'</b> · <b>'+fmt2(r.n)+'</b> 年 · 年均 '+fmt2(r.rate*100)+'%</div>'
+      +formulaLine(r)
+      +'</div>';
+    oh+='<div class="metrics">'
+      + r.rows.map(function(x){
+          return '<div class="metric"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>';
+        }).join('')
+      +'</div>';
+  }
+  out.innerHTML=oh;
+
+  /* 图表与明细：只在有完整解时渲染 */
+  if(r && !r.err && r.vals && r.vals.length>=2){
+    lastChartResult=r;
+    $('chartWrap').innerHTML=buildChart(r);
+    bindChart(r);
+    let rows='<div class="row-line head"><div class="c">期间</div><div class="c">价值</div><div class="c">当年增长</div><div class="c">累计</div></div>';
+    r.vals.forEach(function(v,i){
+      const yoy = i===0? '—' : '+'+((v/r.vals[i-1]-1)*100).toFixed(1)+'%';
+      const cum = i===0? '—' : '+'+((v/r.vals[0]-1)*100).toFixed(1)+'%';
+      rows+='<div class="row-line">'
+        +'<div class="c num">第 '+i+' 年</div>'
+        +'<div class="c num">'+fmtNum(v)+'</div>'
+        +'<div class="c num pos">'+(i===0?'—':yoy)+'</div>'
+        +'<div class="c num pos">'+(i===0?'—':cum)+'</div></div>';
+    });
+    $('tblBody').innerHTML=rows;
+  } else {
+    lastChartResult=null;
+    $('chartWrap').innerHTML='';
+    $('chartCap').textContent='填入三个数值后，这里会画出等速增长路径';
+    $('tblBody').innerHTML='';
+  }
+}
+
+function bindCagr(){
+  CAGR_KEYS.forEach(function(k){
+    const el=$('c_'+k);
+    el.addEventListener('input',function(){
+      cagrVals[k]=el.value;
+      if(el.value!==''){
+        cagrOwned[k]=true; delete cagrHeld[k];
+        CAGR_KEYS.forEach(function(x){ if(x!==k) delete cagrHeld[x]; });
+      } else {
+        delete cagrOwned[k]; cagrHeld[k]=true;   /* 清空 = 我要自己改这格 */
+      }
+      if(cagrAuto===k){
+        const nx=cagrNextAuto(k);
+        const allFilled=CAGR_KEYS.every(function(x){ return isFinite(cagrNum(x)); });
+        cagrAuto = nx || (allFilled? 'g' : null);
+      }
+      cagrPaint();
+    });
+    el.addEventListener('blur',function(){ cagrPaint(); });
+    el.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){ e.preventDefault(); runCalcBtn(); }
+    });
+  });
+}
+
+/* 「计算」按钮：空一格→解该格；空两格以上→提示；四格全满→按当前自动格重算 */
+function runCalcBtn(){
+  const empties=CAGR_KEYS.filter(function(k){ return !isFinite(cagrNum(k)); });
+  if(empties.length>=2){ toast('还差 '+empties.map(function(k){ return CAGR_LBL[k]; }).join('、')+'，先填任意三项'); return; }
+  const target = empties.length===1? empties[0] : (cagrAuto && isFinite(cagrNum(cagrAuto))? cagrAuto : 'g');
+  const r=cagrCalc(target);
+  if(r.err){ toast(r.err); cagrPaint(); return; }
+  if(r.big!==null && isFinite(r.big)){
+    const df=$('c_'+target);
+    if(df) df.value=r.big.toFixed(2);
+    cagrVals[target]=df? df.value : r.big.toFixed(2);
+    delete cagrOwned[target]; delete cagrHeld[target];
+    cagrAuto=target;
+    cagrPaint();
+    toast(CAGR_LBL[target]+' = '+r.big.toFixed(2)+(r.unit==='%'?'%':' 年'));
+  } else {
+    cagrPaint();
+  }
+}
+
+$('calcBtn').addEventListener('click',runCalcBtn);
+bindCagr();
+cagrPaint();
+</script>
+</body>
+</html>
